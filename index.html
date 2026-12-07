@@ -4,7 +4,7 @@
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Controle Viagens</title>
 <meta name="theme-color" content="#16a34a">
-<!-- LOGO.PNG COMO ÍCONE DO APP -->
+<!-- LOGO.PNG -->
 <link rel="icon" href="logo.png">
 <link rel="apple-touch-icon" href="logo.png">
 <link rel="manifest" href="manifest.json">
@@ -52,7 +52,6 @@ button.backup2{background:#059669;color:#fff;border:none;padding:12px;border-rad
 </style>
 </head>
 <body>
-<!-- CABEÇALHO COM SUA LOGO.PNG -->
 <header><img class="logo" src="logo.png" alt="Logo" onerror="this.style.display='none'"><span>🚛 Controle de Viagens - 11,16%</span></header>
 <nav>
 <button id="btnLancar" onclick="mostra('lancar',this)" class="ativo">Lançar</button>
@@ -103,12 +102,21 @@ button.backup2{background:#059669;color:#fff;border:none;padding:12px;border-rad
 
 <div id="pag" class="pag">
 <div id="saldoPagTopo"></div>
+<!-- AVISO QUANDO ESTÁ EDITANDO PAGAMENTO -->
+<div id="avisoEditPag" class="editando" style="display:none">✏️ EDITANDO PAGAMENTO<br>Some o restante e clique em ATUALIZAR<br><button class="cancelar" onclick="cancelarEdicaoPag()">Cancelar edição</button></div>
 <div class="obs-amarelo">💳 <b>4 FORMAS DE PAGAMENTO:</b><br>1. <b>Banco</b> - até 7.000 - você digita<br>2. <b>Vale</b> - já vem com o Vale do mês - é pagamento, já está dentro do Recebido<br>3. <b>Alelo</b> - você digita<br>4. <b>Estadia</b> - diferença, COMPÕE o valor a receber - SÓ DO MÊS</div>
 <label>👉 Escolha o Mês Trabalhado</label><input type="month" id="mesTrab" onchange="preencherPagamento()">
 <label>Mês que vai Receber</label><input type="month" id="mesRec" readonly style="background:#f3f4f6">
 <div id="infoMesPag" style="display:none"></div>
 <div id="areaDigitar" style="display:none">
 <label>Data do Pagamento</label><input type="date" id="dataPag">
+<label>Forma de Pagamento</label>
+<select id="formaPag">
+  <option value="Pix">Pix</option>
+  <option value="Alelo">Alelo</option>
+  <option value="Dinheiro">Dinheiro</option>
+  <option value="Transferência">Transferência</option>
+</select>
 <label>1️⃣ Valor Banco R$ (máx. 7.000) - VOCÊ DIGITA</label><input type="number" id="valorBanco" placeholder="Digite quanto caiu no banco" oninput="calcularDiferenca()">
 <div id="avisoBanco" class="aviso"></div>
 <label>2️⃣ Valor Vale R$ - JÁ VEM COM O VALE DO MÊS</label><input type="number" id="valorValePag" placeholder="Vale do mês" oninput="calcularDiferenca()">
@@ -120,7 +128,7 @@ button.backup2{background:#059669;color:#fff;border:none;padding:12px;border-rad
 <label>Valor Total a Receber (Comissão + Saldo Anterior + Estadia DO MÊS)</label><input type="number" id="valorTotalAReceber" readonly style="background:#fef9c3;font-weight:bold">
 <div id="confPag"></div>
 <div id="boxDiferenca"></div>
-<button class="salvar" onclick="salvarPag()">SALVAR PAGAMENTO</button>
+<button class="salvar" id="btnSalvarPag" onclick="salvarPag()">SALVAR PAGAMENTO</button>
 </div>
 <div id="listaPag"></div>
 </div>
@@ -140,15 +148,13 @@ button.backup2{background:#059669;color:#fff;border:none;padding:12px;border-rad
 let viagens = JSON.parse(localStorage.getItem('viagens')||'[]');
 let pags = JSON.parse(localStorage.getItem('pagamentos')||'[]');
 let editandoIndex = -1;
+let editandoPagIndex = -1;
 const PERC_COMISSAO = 0.1116;
 const LIMITE_BANCO = 7000;
 
 function mesFaturamento(v){ if(v.saida && v.saida.length>=7) return v.saida.substring(0,7); if(v.coleta && v.coleta.length>=7) return v.coleta.substring(0,7); return ''; }
 function getEstadia(v){ return v.estadia ?? v.horasFrig ?? 0; }
 function mesRecebimento(mesTrab){ if(!mesTrab) return ''; let [a,m]=mesTrab.split('-').map(Number); m++; if(m>12){m=1;a++;} return a+'-'+String(m).padStart(2,'0'); }
-
-// CORREÇÃO PRINCIPAL: Saldo Anterior nunca fica negativo.
-// Se o mês fechou com estadia (recebeu a mais que o Total Base), ele zera, não desconta do próximo mês.
 function calcularSaldoAte(mesLimite){
   let meses={};
   viagens.forEach(v=>{ let m=mesFaturamento(v); if(!m) return; if(!meses[m]) meses[m]={com:0,vales:0,pago:0}; meses[m].com+=v.comissao||0; meses[m].vales+=v.vales||0; });
@@ -162,7 +168,6 @@ function calcularSaldoAte(mesLimite){
     if(mesLimite && m>mesLimite) return;
     let liq = meses[m].com - meses[m].vales;
     let sm = liq - meses[m].pago;
-    // TRAVA: se o mês fechou (sm negativo por causa da estadia), não carrega negativo
     if(sm < 0) sm = 0;
     saldo += sm;
     if(saldo < 0) saldo = 0;
@@ -171,7 +176,6 @@ function calcularSaldoAte(mesLimite){
   return {saldo:saldo,detalhe,meses};
 }
 function statsVales(lista){ let comVale=lista.filter(v=>(v.vales||0)>0); let total=comVale.reduce((s,v)=>s+(v.vales||0),0); let qtd=comVale.length; let maior=qtd?Math.max(...comVale.map(v=>v.vales)):0; let menor=qtd?Math.min(...comVale.map(v=>v.vales)):0; let media=qtd?total/qtd:0; return {qtd,total,maior,menor,media,semVale:lista.length-qtd,comVale}; }
-
 function mostrarSaldoTopo(){
   let mesSel = document.getElementById('mesTrab')?.value || document.getElementById('mesResumo')?.value || '';
   let s=0, totEstadia=0;
@@ -182,15 +186,9 @@ function mostrarSaldoTopo(){
     let recebidoMes = pagMes.reduce((sum,p)=>sum+(p.banco||0)+(p.valePag??p.vale??0)+(p.alelo||0),0);
     let totalAReceberMes = calc.totalBase + totEstadia;
     s = totalAReceberMes - recebidoMes;
-    if(pagMes.length===0){
-      s = calc.totalBase - calc.valesViagens;
-      totEstadia = 0;
-    }
+    if(pagMes.length===0){ s = calc.totalBase - calc.valesViagens; totEstadia = 0; }
     if(s < 0) s = 0;
-  } else {
-    s = calcularSaldoAte(null).saldo;
-    totEstadia = 0;
-  }
+  } else { s = calcularSaldoAte(null).saldo; totEstadia = 0; }
   let html='';
   if(s>0.01) html=`<div class="total-deve-empresa">⚠️ EMPRESA TE DEVE<br>R$ ${s.toFixed(2)}</div>`;
   else if(mesSel) html=`<div class="total-ok">✅ TUDO ZERADO - ${mesSel}</div>`;
@@ -200,7 +198,6 @@ function mostrarSaldoTopo(){
   let el2=document.getElementById('saldoPagTopo'); if(el2) el2.innerHTML=html;
 }
 document.getElementById('mesTrab').addEventListener('change', function(){ document.getElementById('mesRec').value=mesRecebimento(this.value); });
-
 function getTotalBrutoMes(mes){
   let calc=calcularSaldoAte(null); let saldoAnterior=0;
   calc.detalhe.forEach(d=>{ if(d.mes<mes) saldoAnterior=d.saldoAcumulado; });
@@ -272,18 +269,13 @@ function calcularTotalComEstadia(){
   document.getElementById('valorPago').value = recebido3.toFixed(2);
   document.getElementById('valorTotalAReceber').value = totalAReceber.toFixed(2);
   let box='';
-  if(banco==0 && vale==0 && alelo==0){
-    box=`<div style="font-size:13px;margin-top:8px">Digite Banco, Vale e Alelo. A Estadia calcula sozinha, só deste mês.</div>`;
-  } else if(recebido3 >= totalBase){
-    box=`<div class="total-estadia">⏱️ ESTADIA COMPÕE O VALOR A RECEBER - SÓ ${mes}<br>R$ ${estadia.toFixed(2)}<br><span style="font-size:12px">Total Base R$ ${totalBase.toFixed(2)} + Estadia R$ ${estadia.toFixed(2)} = Total a Receber R$ ${totalAReceber.toFixed(2)}<br>Você já recebeu R$ ${recebido3.toFixed(2)}. ✅ FECHOU</span></div>`;
-  } else {
-    box=`<div class="total-estadia">⏱️ ESTADIA COMPÕE O VALOR A RECEBER - SÓ ${mes}<br>R$ ${estadia.toFixed(2)}<br><span style="font-size:12px">Total Base R$ ${totalBase.toFixed(2)}<br>Você recebeu R$ ${recebido3.toFixed(2)}. Falta receber R$ ${estadia.toFixed(2)} de Estadia.</span></div>`;
-  }
+  if(banco==0 && vale==0 && alelo==0){ box=`<div style="font-size:13px;margin-top:8px">Digite Banco, Vale e Alelo. A Estadia calcula sozinha, só deste mês.</div>`; }
+  else if(recebido3 >= totalBase){ box=`<div class="total-estadia">⏱️ ESTADIA COMPÕE O VALOR A RECEBER - SÓ ${mes}<br>R$ ${estadia.toFixed(2)}<br><span style="font-size:12px">Total Base R$ ${totalBase.toFixed(2)} + Estadia R$ ${estadia.toFixed(2)} = Total a Receber R$ ${totalAReceber.toFixed(2)}<br>Você já recebeu R$ ${recebido3.toFixed(2)}. ✅ FECHOU</span></div>`; }
+  else { box=`<div class="total-estadia">⏱️ ESTADIA COMPÕE O VALOR A RECEBER - SÓ ${mes}<br>R$ ${estadia.toFixed(2)}<br><span style="font-size:12px">Total Base R$ ${totalBase.toFixed(2)}<br>Você recebeu R$ ${recebido3.toFixed(2)}. Falta receber R$ ${estadia.toFixed(2)} de Estadia.</span></div>`; }
   if(Math.abs(falta) > 0.01 && recebido3 < totalBase) box+=`<div style="text-align:center;font-weight:bold;margin-top:6px">Falta receber: R$ ${falta.toFixed(2)}</div>`;
   document.getElementById('boxDiferenca').innerHTML = box;
   document.getElementById('confPag').innerHTML = `<div style="font-size:13px">Comissão R$ ${t.com.toFixed(2)} + Saldo Anterior R$ ${t.saldoAnterior.toFixed(2)} = Total Base R$ ${totalBase.toFixed(2)}<br>Banco R$ ${banco.toFixed(2)} + Vale R$ ${vale.toFixed(2)} + Alelo R$ ${alelo.toFixed(2)} = Recebido R$ ${recebido3.toFixed(2)}<br>+ Estadia R$ ${estadia.toFixed(2)} = Total a Receber R$ ${totalAReceber.toFixed(2)}</div>`;
 }
-
 function mostra(id,btn){
   document.querySelectorAll('.pag').forEach(p=>p.classList.remove('ativo'));
   document.getElementById(id).classList.add('ativo');
@@ -354,6 +346,7 @@ function listar(){
 function editarViagemPorCTe(cte){ let idx=viagens.findIndex(v=>v.cte==cte); if(idx>=0) editarViagem(idx); }
 function excluirViagemPorCTe(cte){ let idx=viagens.findIndex(v=>v.cte==cte); if(idx<0) return; let v=viagens[idx]; if(confirm(`Excluir ${v.carreg} - CTe ${v.cte} ?`)){ viagens.splice(idx,1); localStorage.setItem('viagens',JSON.stringify(viagens)); listar(); resumo(); mostrarSaldoTopo(); alert('Excluída!'); } }
 
+// salvarPag(): SALVA OU ATUALIZA UM PAGAMENTO - com Forma Pix/Alelo/Dinheiro/Transferência e edição para receber em 2 vezes
 function salvarPag(){
  let mes=document.getElementById('mesTrab').value;
  if(!mes){ alert('Escolha o mês trabalhado'); return; }
@@ -362,6 +355,7 @@ function salvarPag(){
  let valePag=parseFloat(document.getElementById('valorValePag').value)||0;
  let alelo=parseFloat(document.getElementById('valorAlelo').value)||0;
  let estadiaPag=Math.abs(parseFloat(document.getElementById('valorEstadia').value)||0);
+ let formaPag=document.getElementById('formaPag').value;
  if(banco > LIMITE_BANCO){ alert('Banco não pode passar de R$ 7.000,00!'); return; }
  let t=getTotalBrutoMes(mes);
  let totalBase=t.totalBase;
@@ -371,11 +365,46 @@ function salvarPag(){
  let liquidoMes=t.com - t.valesViagens;
  let totalAPagarSemVale=t.saldoAnterior + liquidoMes;
  let falta=totalAPagarSemVale - pagoContabil;
- pags.push({mes,mesRec,dataPag:document.getElementById('dataPag').value,totalFrete:t.frete,totalCom:t.com,totalVales:t.valesViagens,liquido:liquidoMes,saldoAnterior:t.saldoAnterior,totalAPagar:totalAPagarSemVale,pago:pagoContabil,totalPagoCompleto:recebido3,totalBruto:totalBase,totalBase,totalAReceber,banco,valePag,vale:valePag,alelo,diferenca:estadiaPag,saldoEstadia:estadiaPag,estadia:estadiaPag,estadiaTotal:t.estadiaTotal,dif:pagoContabil-totalAPagarSemVale,saldoAposPagamento:falta,temDivisao:true,status: recebido3>=totalBase?'FECHADO - ESTADIA COMPÕE O TOTAL':'FALTA ESTADIA R$ '+estadiaPag.toFixed(2)});
- localStorage.setItem('pagamentos',JSON.stringify(pags));
+ let novoPag={mes,mesRec,dataPag:document.getElementById('dataPag').value,totalFrete:t.frete,totalCom:t.com,totalVales:t.valesViagens,liquido:liquidoMes,saldoAnterior:t.saldoAnterior,totalAPagar:totalAPagarSemVale,pago:pagoContabil,totalPagoCompleto:recebido3,totalBruto:totalBase,totalBase,totalAReceber,banco,valePag,vale:valePag,alelo,diferenca:estadiaPag,saldoEstadia:estadiaPag,estadia:estadiaPag,estadiaTotal:t.estadiaTotal,dif:pagoContabil-totalAPagarSemVale,saldoAposPagamento:falta,temDivisao:true,formaPag:formaPag,status: recebido3>=totalBase?'FECHADO - ESTADIA COMPÕE O TOTAL':'FALTA ESTADIA R$ '+estadiaPag.toFixed(2)};
+ if(editandoPagIndex >= 0){
+   pags[editandoPagIndex]=novoPag;
+   localStorage.setItem('pagamentos',JSON.stringify(pags));
+   alert('Pagamento atualizado! Via '+formaPag);
+   cancelarEdicaoPag();
+ } else {
+   pags.push(novoPag);
+   localStorage.setItem('pagamentos',JSON.stringify(pags));
+   alert(`Pagamento salvo! Via ${formaPag}\nComissão: R$ ${t.com.toFixed(2)}\nSaldo Anterior: R$ ${t.saldoAnterior.toFixed(2)}\nTotal Base: R$ ${totalBase.toFixed(2)}\n+ Estadia SÓ DESTE MÊS: R$ ${estadiaPag.toFixed(2)}\n= Total a Receber: R$ ${totalAReceber.toFixed(2)}\nRecebido: Banco ${banco.toFixed(2)} + Vale ${valePag.toFixed(2)} + Alelo ${alelo.toFixed(2)} = R$ ${recebido3.toFixed(2)}`);
+ }
  listarPag(); mostrarSaldoTopo();
- alert(`Pagamento salvo!\nComissão: R$ ${t.com.toFixed(2)}\nSaldo Anterior: R$ ${t.saldoAnterior.toFixed(2)}\nTotal Base: R$ ${totalBase.toFixed(2)}\n+ Estadia SÓ DESTE MÊS: R$ ${estadiaPag.toFixed(2)}\n= Total a Receber: R$ ${totalAReceber.toFixed(2)}\nRecebido: Banco ${banco.toFixed(2)} + Vale ${valePag.toFixed(2)} + Alelo ${alelo.toFixed(2)} = R$ ${recebido3.toFixed(2)}`);
  document.getElementById('valorBanco').value=''; document.getElementById('valorValePag').value=''; document.getElementById('valorAlelo').value=''; document.getElementById('valorEstadia').value=''; document.getElementById('valorPago').value=''; document.getElementById('valorTotalAReceber').value=''; document.getElementById('boxDiferenca').innerHTML='';
+}
+// editarPagamento(): CARREGA O PAGAMENTO PARA EDITAR - 1ª parte no 5º dia útil, restante dias depois, soma e atualiza
+function editarPagamento(index){
+ let p=pags[index];
+ editandoPagIndex=index;
+ document.getElementById('mesTrab').value=p.mes||'';
+ document.getElementById('mesRec').value=p.mesRec||'';
+ document.getElementById('dataPag').value=p.dataPag||'';
+ document.getElementById('valorBanco').value=p.banco||'';
+ document.getElementById('valorValePag').value=p.valePag ?? p.vale ?? '';
+ document.getElementById('valorAlelo').value=p.alelo||'';
+ document.getElementById('valorEstadia').value=Math.abs(p.saldoEstadia||0);
+ document.getElementById('formaPag').value=p.formaPag||'Pix';
+ document.getElementById('avisoEditPag').style.display='block';
+ document.getElementById('btnSalvarPag').innerText='ATUALIZAR PAGAMENTO';
+ document.getElementById('infoMesPag').style.display='block';
+ document.getElementById('areaDigitar').style.display='block';
+ mostra('pag', document.querySelectorAll('nav button')[2]);
+ window.scrollTo(0,0);
+}
+// cancelarEdicaoPag(): CANCELA A EDIÇÃO DO PAGAMENTO
+function cancelarEdicaoPag(){
+ editandoPagIndex=-1;
+ document.getElementById('avisoEditPag').style.display='none';
+ document.getElementById('btnSalvarPag').innerText='SALVAR PAGAMENTO';
+ document.getElementById('valorBanco').value=''; document.getElementById('valorValePag').value=''; document.getElementById('valorAlelo').value=''; document.getElementById('valorEstadia').value='';
+ document.getElementById('formaPag').value='Pix';
 }
 function listarPag(){
  mostrarSaldoTopo();
@@ -391,14 +420,14 @@ function listarPag(){
   html+=`<div class="card"><b>Trabalhou ${p.mes} -> Recebeu em ${p.mesRec} - ${p.status}</b><br>
   Faturamento: R$ ${(p.totalFrete||0).toFixed(2)} | Comissão: R$ ${(p.totalCom||0).toFixed(2)} | Vale: R$ ${(p.totalVales||0).toFixed(2)} | Saldo Anterior: R$ ${(p.saldoAnterior||0).toFixed(2)}<br>
   🏦 Banco: R$ ${banco.toFixed(2)} | 🎟️ Vale: R$ ${valePag.toFixed(2)} | 💳 Alelo: R$ ${alelo.toFixed(2)}<br>
+  Forma: <b>${p.formaPag||'Pix'}</b><br>
   ⏱️ <b>Estadia (só deste mês): R$ ${estadiaPag.toFixed(2)}</b><br>
   <b>Total a Receber: R$ ${totalAReceber.toFixed(2)} | Recebido: R$ ${recebido3.toFixed(2)}</b> em ${p.dataPag}<br>
-  <button class="excluir" onclick="excluirPagamento(${index})">🗑️ EXCLUIR PAGAMENTO</button></div>`;
+  <button class="editar" onclick="editarPagamento(${index})">✏️ EDITAR PAGAMENTO</button><button class="excluir" onclick="excluirPagamento(${index})">🗑️ EXCLUIR PAGAMENTO</button></div>`;
  });
  document.getElementById('listaPag').innerHTML=html||'Nenhum pagamento';
 }
 function excluirPagamento(index){ if(confirm('Excluir este pagamento?')){ pags.splice(index,1); localStorage.setItem('pagamentos',JSON.stringify(pags)); listarPag(); mostrarSaldoTopo(); alert('Excluído!'); } }
-
 function resumo(){
  let mes=document.getElementById('mesResumo').value;
  if(!mes){ document.getElementById('resResumo').innerHTML='Escolha o mês'; return; }
@@ -419,7 +448,6 @@ function resumo(){
  let totalAReceberMes = totRecebido3 >= totalBase ? totalBase + totEstadiaMes : totalBase;
  let faltaReceber = totalAReceberMes - totRecebido3;
  if(faltaReceber < 0) faltaReceber = 0;
-
  let htmlLista='';
  listaMes.forEach(v=>{ let carreg=v.carreg?v.carreg:'Sem Carregamento'; htmlLista+=`<div class="card"><div class="ident">${carreg} - CTe ${v.cte}</div><div class="mini">Saída: ${v.saida}</div><div class="linha"><span>Frete</span><b>R$ ${v.frete.toFixed(2)}</b></div><div class="linha"><span>Comissão</span><b>R$ ${v.comissao.toFixed(2)}</b></div><div class="linha"><span>Vale</span><b>R$ ${v.vales.toFixed(2)}</b></div></div>`; });
  if(!htmlLista) htmlLista=`<div class="card">Nenhuma viagem em ${mes} - mostrando só o saldo que ficou pra receber dos meses anteriores.</div>`;
