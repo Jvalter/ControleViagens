@@ -2,14 +2,14 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Controle Viagens</title>
+<title>Controle Viagens - Expresso Polar</title>
 <meta name="theme-color" content="#16a34a">
-<!-- ÍCONE DO APP: aparece na aba do navegador e quando salvar na tela inicial -->
-<link rel="icon" href="data:image/svg+xml,[STRIPPED]">
-<link rel="apple-touch-icon" href="data:image/svg+xml,[STRIPPED]">
+<!-- ÍCONE DO APP: usa a logo.png que você salvou na mesma pasta -->
+<link rel="icon" href="logo.png">
+<link rel="apple-touch-icon" href="logo.png">
 <style>
-body{font-family:Arial;margin:0;background:#f3f4f6} header{background:#16a34a;color:#fff;padding:15px;text-align:center;font-size:20px;font-weight:bold;display:flex;align-items:center;justify-content:center;gap:10px}
-header .icone{font-size:32px;background:#fff;border-radius:50%;width:48px;height:48px;display:flex;align-items:center;justify-content:center}
+body{font-family:Arial;margin:0;background:#f3f4f6} header{background:#16a34a;color:#fff;padding:12px;text-align:center;font-size:20px;font-weight:bold;display:flex;align-items:center;justify-content:center;gap:10px}
+header img.logo{width:52px;height:52px;border-radius:12px;background:#fff;object-fit:cover}
 nav{display:flex;background:#fff;position:sticky;top:0;z-index:10} nav button{flex:1;padding:12px;border:none;background:#fff;font-weight:bold}
 nav button.ativo{background:#16a34a;color:#fff}
 .pag{display:none;padding:15px} .pag.ativo{display:block}
@@ -20,15 +20,19 @@ button.excluir{background:#dc2626;color:#fff;border:none;padding:10px 12px;borde
 button.editar{background:#f59e0b;color:#fff;border:none;padding:10px 12px;border-radius:6px;width:100%;margin-top:8px;font-weight:bold}
 button.cancelar{background:#6b7280;color:#fff;border:none;padding:10px;border-radius:6px;width:100%;margin-top:8px}
 button.backup{background:#2563eb;color:#fff;border:none;padding:12px;border-radius:8px;width:100%;margin-top:8px;font-weight:bold}
+button.importar{background:#f59e0b;color:#fff;border:none;padding:12px;border-radius:8px;width:100%;margin-top:8px;font-weight:bold}
+button.pdf{background:#dc2626;color:#fff;border:none;padding:14px;border-radius:8px;width:100%;margin-top:8px;font-weight:bold;font-size:16px}
 .card{background:#fff;padding:12px;border-radius:10px;margin-bottom:10px;box-shadow:0 1px 3px #0002}
 .res{background:#dcfce7;padding:12px;border-radius:8px;margin-top:10px;font-weight:bold}
 .editando{background:#fef3c7;padding:12px;border-radius:8px;margin-bottom:10px;font-weight:bold;text-align:center;display:none}
 .parcial{background:#fef3c7} .pago{background:#dcfce7}
+.destaque{display:flex;gap:10px} .destaque .card{flex:1;text-align:center} .destaque b{font-size:22px}
+@media print{ body *{visibility:hidden} #areaImprimir, #areaImprimir *{visibility:visible} #areaImprimir{position:absolute;left:0;top:0;width:100%;padding:15px} }
 </style>
 </head>
 <body>
-<!-- CABEÇALHO COM ÍCONE -->
-<header><span class="icone">🚛</span> Controle de Viagens</header>
+<!-- CABEÇALHO COM LOGOTIPO -->
+<header><img class="logo" src="logo.png" alt="Expresso Polar" onerror="this.style.display='none'"> Controle de Viagens<br><small style="font-size:11px">Expresso Polar</small></header>
 <nav>
 <button id="btnLancar" onclick="mostra('lancar',this)" class="ativo">Lançar</button>
 <button id="btnLista" onclick="mostra('lista',this)">Viagens</button>
@@ -36,7 +40,6 @@ button.backup{background:#2563eb;color:#fff;border:none;padding:12px;border-radi
 <button onclick="mostra('resumo',this)">Resumo</button>
 </nav>
 
-<!-- ================= ABA LANÇAR VIAGEM ================= -->
 <div id="lancar" class="pag ativo">
 <div id="avisoEdit" class="editando">✏️ EDITANDO VIAGEM - Altere e clique em ATUALIZAR<br><button class="cancelar" onclick="cancelarEdicao()">Cancelar edição</button></div>
 <label>Nº CTe</label><input id="cte">
@@ -56,13 +59,11 @@ button.backup{background:#2563eb;color:#fff;border:none;padding:12px;border-radi
 <div id="msg"></div>
 </div>
 
-<!-- ================= ABA LISTA DE VIAGENS ================= -->
 <div id="lista" class="pag">
 <input placeholder="Buscar por CTe, origem..." oninput="listar(this.value)">
 <div id="listaViagens"></div>
 </div>
 
-<!-- ================= ABA PAGAMENTOS ================= -->
 <div id="pag" class="pag">
 <div id="avisoEditPag" class="editando">✏️ EDITANDO PAGAMENTO - Altere e clique em ATUALIZAR<br><button class="cancelar" onclick="cancelarEdicaoPag()">Cancelar edição</button></div>
 <label>Mês Trabalhado</label><input type="month" id="mesTrab">
@@ -81,32 +82,35 @@ button.backup{background:#2563eb;color:#fff;border:none;padding:12px;border-radi
 <div id="listaPag"></div>
 </div>
 
-<!-- ================= ABA RESUMO + BACKUP ================= -->
+<!-- ================= ABA RESUMO ================= -->
 <div id="resumo" class="pag">
 <label>Mês para consultar</label><input type="month" id="mesResumo" onchange="resumo()">
 <div id="resResumo"></div>
+
+<!-- ÁREA QUE VAI PARA O PDF -->
+<div id="areaImprimir"></div>
+
+<h3>📊 Relatório do Mês</h3>
+<button class="pdf" onclick="gerarRelatorioPDF()">📄 GERAR RELATÓRIO EM PDF</button>
+<small>Escolha o mês acima, clique no botão e depois em "Salvar como PDF" / "Compartilhar".</small>
+
 <hr>
 <h3>💾 Backup</h3>
 <button class="backup" onclick="exportarBackup()">📤 EXPORTAR / FAZER BACKUP</button>
-<label>📥 Importar backup (escolher arquivo)</label><input type="file" id="arquivoBackup" accept=".json" onchange="importarBackup(event)">
+<!-- BOTÃO IMPORTAR BEM VISÍVEL -->
+<button class="importar" onclick="document.getElementById('arquivoBackup').click()">📥 IMPORTAR BACKUP</button>
+<input type="file" id="arquivoBackup" accept=".json" onchange="importarBackup(event)" style="display:none">
+<small>Clica em IMPORTAR e escolhe o arquivo de backup que você exportou antes.</small>
 </div>
 
 <script>
-// ============================================================
-// DADOS SALVOS NO CELULAR (localStorage)
-// viagens = lista de todas as viagens lançadas
-// pags = lista de todos os pagamentos lançados
-// ============================================================
+// DADOS SALVOS NO CELULAR
 let viagens = JSON.parse(localStorage.getItem('viagens')||'[]');
 let pags = JSON.parse(localStorage.getItem('pagamentos')||'[]');
-let editandoIndex = -1; // -1 = não está editando viagem, outro número = posição da viagem que está editando
-let editandoPagIndex = -1; // -1 = não está editando pagamento, outro número = posição do pagamento que está editando
+let editandoIndex = -1;
+let editandoPagIndex = -1;
 
-// ============================================================
 // mostra(): TROCA DE ABA
-// Esconde todas as abas e mostra só a aba clicada
-// Também deixa o botão da aba clicada verde
-// ============================================================
 function mostra(id,btn){
   document.querySelectorAll('.pag').forEach(p=>p.classList.remove('ativo'));
   document.getElementById(id).classList.add('ativo');
@@ -117,13 +121,7 @@ function mostra(id,btn){
   if(id=='resumo') resumo();
 }
 
-// ============================================================
-// salvar(): SALVA OU ATUALIZA UMA VIAGEM
-// 1. Pega tudo que foi digitado nos campos
-// 2. Calcula KM total, dias, comissão (11% do frete), líquido e horas no frigorífico
-// 3. Se estava editando, substitui a viagem antiga. Se não, adiciona uma nova
-// 4. Salva no celular e limpa os campos
-// ============================================================
+// salvar(): SALVA OU ATUALIZA UMA VIAGEM - Calcula KM, dias, comissão 11%, líquido e horas no frigorífico
 function salvar(){
  let cte=document.getElementById('cte').value;
  let coleta=document.getElementById('coleta').value;
@@ -155,11 +153,7 @@ function salvar(){
  document.getElementById('vales').value='0';
 }
 
-// ============================================================
 // editarViagem(): CARREGA A VIAGEM PARA EDITAR
-// Pega a viagem da lista e joga todos os dados de volta nos campos
-// para você corrigir só o que estava errado
-// ============================================================
 function editarViagem(index){
  let v = viagens[index];
  editandoIndex = index;
@@ -183,10 +177,7 @@ function editarViagem(index){
  window.scrollTo(0,0);
 }
 
-// ============================================================
 // cancelarEdicao(): CANCELA A EDIÇÃO DA VIAGEM
-// Volta o botão para SALVAR VIAGEM e limpa os campos
-// ============================================================
 function cancelarEdicao(){
  editandoIndex = -1;
  document.getElementById('avisoEdit').style.display='none';
@@ -195,11 +186,7 @@ function cancelarEdicao(){
  document.getElementById('vales').value='0';
 }
 
-// ============================================================
 // listar(): MOSTRA A LISTA DE VIAGENS
-// Filtra por CTe, origem ou destino quando você digita na busca
-// Cada viagem mostra EDITAR e EXCLUIR
-// ============================================================
 function listar(filtro=''){
  let html='';
  viagens.forEach((v, index)=>{
@@ -209,27 +196,18 @@ function listar(filtro=''){
  document.getElementById('listaViagens').innerHTML=html||'Nenhuma viagem ainda';
 }
 
-// ============================================================
 // excluirViagem(): APAGA UMA VIAGEM
-// Pede confirmação antes de apagar, porque não tem volta
-// ============================================================
 function excluirViagem(index){
  let v = viagens[index];
- if(confirm(`Excluir a viagem CTe ${v.cte} - ${v.coleta} de ${v.origem} para ${v.destino}?\n\nEssa ação não tem volta!`)){
+ if(confirm(`Excluir a viagem CTe ${v.cte} - ${v.coleta}?`)){
    viagens.splice(index, 1);
    localStorage.setItem('viagens', JSON.stringify(viagens));
-   listar('');
-   resumo();
+   listar(''); resumo();
    alert('Viagem excluída!');
  }
 }
 
-// ============================================================
 // calcularTotaisMes(): SOMA TUDO DO MÊS TRABALHADO
-// Soma frete, comissão e vales de todas as viagens daquele mês
-// e calcula quanto é o líquido a receber naquele mês
-// É usada na hora de salvar e de editar o pagamento
-// ============================================================
 function calcularTotaisMes(mes){
  let totalFrete=0,totalCom=0,totalVales=0;
  viagens.forEach(v=>{ if(v.coleta && v.coleta.substring(0,7)==mes){ totalFrete+=v.frete; totalCom+=v.comissao; totalVales+=v.vales; }});
@@ -237,14 +215,9 @@ function calcularTotaisMes(mes){
  return {totalFrete,totalCom,totalVales,liquido};
 }
 
-// ============================================================
-// montarPagamento(): MONTA O TEXTO DE STATUS DO PAGAMENTO
-// Se pagou menos que o líquido = PARCIAL, mostra quanto falta
-// Se pagou igual = PAGO
-// Se pagou a mais = PAGO A MAIOR
-// ============================================================
+// montarPagamento(): MONTA O STATUS PARCIAL / PAGO
 function montarPagamento(p){
- let saldo = p.liquido - p.pago; // quanto ainda falta receber
+ let saldo = p.liquido - p.pago;
  let status = '';
  if(saldo > 0.01) status = `PARCIAL - Falta R$ ${saldo.toFixed(2)}`;
  else if(saldo < -0.01) status = `PAGO A MAIOR R$ ${Math.abs(saldo).toFixed(2)}`;
@@ -252,15 +225,7 @@ function montarPagamento(p){
  return {saldo, status};
 }
 
-// ============================================================
-// salvarPag(): SALVA OU ATUALIZA UM PAGAMENTO
-// Agora pode lançar só uma PARTE do pagamento
-// 1. Soma quanto você deveria receber no mês trabalhado
-// 2. Pega o valor que você digitou como já recebido
-// 3. Pega a forma que você escolheu: Pix, Alelo, Dinheiro ou Transferência
-// 4. Calcula quanto falta (saldo) e o status (PARCIAL ou PAGO)
-// 5. Se estava editando, substitui o pagamento antigo. Se não, cria um novo
-// ============================================================
+// salvarPag(): SALVA OU ATUALIZA UM PAGAMENTO - com forma Pix/Alelo/Dinheiro/Transferência
 function salvarPag(){
  let mes=document.getElementById('mesTrab').value;
  if(!mes){ alert('Escolha o mês trabalhado'); return; }
@@ -270,7 +235,6 @@ function salvarPag(){
  let novoPag = {mes, mesRec:document.getElementById('mesRec').value, dataPag:document.getElementById('dataPag').value, totalFrete:totais.totalFrete, totalCom:totais.totalCom, totalVales:totais.totalVales, liquido:totais.liquido, pago, dif:pago-totais.liquido, formaPag};
  let info = montarPagamento(novoPag);
  novoPag.status = info.status; novoPag.saldo = info.saldo;
-
  if(editandoPagIndex >= 0){
    pags[editandoPagIndex]=novoPag;
    localStorage.setItem('pagamentos',JSON.stringify(pags));
@@ -279,20 +243,12 @@ function salvarPag(){
  } else {
    pags.push(novoPag);
    localStorage.setItem('pagamentos',JSON.stringify(pags));
-   alert('Pagamento salvo! ' + info.status + ' | Líquido a receber: R$ ' + totais.liquido.toFixed(2));
+   alert('Pagamento salvo! ' + info.status);
  }
  listarPag();
 }
 
-// ============================================================
-// editarPagamento(): CARREGA O PAGAMENTO PARA EDITAR
-// É o que você vai usar quando cair o RESTANTE do pagamento:
-// 1. Carrega o pagamento antigo nos campos
-// 2. Você soma o restante no campo "Valor que a Empresa já Pagou"
-//    Exemplo: já tinha lançado 3000 via Pix, caiu mais 2000 no Alelo,
-//    coloca 5000 e troca a forma para Alelo
-// 3. Clica em ATUALIZAR PAGAMENTO e ele recalcula o saldo
-// ============================================================
+// editarPagamento(): CARREGA O PAGAMENTO PARA EDITAR - soma o restante quando cair
 function editarPagamento(index){
  let p = pags[index];
  editandoPagIndex = index;
@@ -307,10 +263,7 @@ function editarPagamento(index){
  window.scrollTo(0,0);
 }
 
-// ============================================================
 // cancelarEdicaoPag(): CANCELA A EDIÇÃO DO PAGAMENTO
-// Volta o botão para SALVAR PAGAMENTO e limpa os campos
-// ============================================================
 function cancelarEdicaoPag(){
  editandoPagIndex = -1;
  document.getElementById('avisoEditPag').style.display='none';
@@ -319,13 +272,7 @@ function cancelarEdicaoPag(){
  document.getElementById('formaPag').value='Pix';
 }
 
-// ============================================================
 // listarPag(): MOSTRA A LISTA DE PAGAMENTOS
-// Mostra para cada mês: quanto era para receber, quanto já pagou,
-// quanto falta (saldo), a forma (Pix/Alelo/Dinheiro/Transferência)
-// e o status PARCIAL ou PAGO
-// Cada pagamento tem EDITAR e EXCLUIR
-// ============================================================
 function listarPag(){
  let html='';
  pags.forEach((p, index)=>{
@@ -336,12 +283,9 @@ function listarPag(){
  document.getElementById('listaPag').innerHTML=html||'Nenhum pagamento lançado ainda';
 }
 
-// ============================================================
 // excluirPagamento(): APAGA UM PAGAMENTO
-// Pede confirmação antes de apagar, porque não tem volta
-// ============================================================
 function excluirPagamento(index){
- if(confirm('Excluir este pagamento?\n\nEssa ação não tem volta!')){
+ if(confirm('Excluir este pagamento?')){
    pags.splice(index, 1);
    localStorage.setItem('pagamentos', JSON.stringify(pags));
    listarPag();
@@ -349,24 +293,49 @@ function excluirPagamento(index){
  }
 }
 
-// ============================================================
-// resumo(): MOSTRA O RESUMO DO MÊS
-// Soma viagens, KM, dias, horas no frigorífico, frete, comissão e líquido
-// do mês que você escolher no campo "Mês para consultar"
-// ============================================================
+// resumo(): MOSTRA O RESUMO DO MÊS - Viagens no mês, Faturamento do mês, etc.
 function resumo(){
  let mes=document.getElementById('mesResumo').value;
  if(!mes){ document.getElementById('resResumo').innerHTML='Escolha o mês acima'; return; }
- let km=0,frete=0,com=0,liq=0,horas=0,dias=0,qtd=0;
- viagens.forEach(v=>{ if(v.coleta && v.coleta.substring(0,7)==mes){ km+=v.kmTotal; frete+=v.frete; com+=v.comissao; liq+=v.liquido; horas+=v.horasFrig; dias+=v.qtdDias; qtd++; }});
- document.getElementById('resResumo').innerHTML=`<div class="card">Viagens: ${qtd}<br>KM Rodado: ${km.toFixed(1)} km<br>Dias Coleta até Baixa: ${dias}<br>Horas no Frigorífico: ${horas.toFixed(1)}h<br>Frete Total: R$ ${frete.toFixed(2)}<br>Comissão: R$ ${com.toFixed(2)}<br><b>Líquido a Receber: R$ ${liq.toFixed(2)}</b></div>`;
+ let km=0,frete=0,com=0,liq=0,horas=0,dias=0,qtd=0,vales=0;
+ viagens.forEach(v=>{ if(v.coleta && v.coleta.substring(0,7)==mes){ km+=v.kmTotal; frete+=v.frete; com+=v.comissao; liq+=v.liquido; horas+=v.horasFrig; dias+=v.qtdDias; qtd++; vales+=v.vales; }});
+ document.getElementById('resResumo').innerHTML=`
+  <div class="destaque">
+    <div class="card"><small>🚛 Viagens no mês</small><br><b>${qtd}</b></div>
+    <div class="card"><small>💰 Faturamento do mês</small><br><b>R$ ${frete.toFixed(2)}</b></div>
+  </div>
+  <div class="card">KM Rodado: ${km.toFixed(1)} km<br>Dias Coleta até Baixa: ${dias}<br>Horas no Frigorífico: ${horas.toFixed(1)}h<br>Vales: R$ ${vales.toFixed(2)}<br>Comissão: R$ ${com.toFixed(2)}<br><b>Líquido a Receber: R$ ${liq.toFixed(2)}</b></div>`;
 }
 
-// ============================================================
-// exportarBackup(): EXPORTA TUDO PARA UM ARQUIVO
-// Baixa um arquivo .json com todas as viagens e pagamentos
-// Guarde esse arquivo no WhatsApp / Drive para não perder
-// ============================================================
+// gerarRelatorioPDF(): GERA O RELATÓRIO DO MÊS EM PDF
+// 1. Pega o mês escolhido, 2. Monta uma tabela bonita, 3. Abre a impressão - aí você escolhe "Salvar como PDF"
+function gerarRelatorioPDF(){
+ let mes=document.getElementById('mesResumo').value;
+ if(!mes){ alert('Escolha o mês primeiro na aba Resumo'); return; }
+ let lista = viagens.filter(v=>v.coleta && v.coleta.substring(0,7)==mes);
+ let km=0,frete=0,com=0,liq=0,vales=0;
+ let linhas='';
+ lista.forEach(v=>{
+   km+=v.kmTotal; frete+=v.frete; com+=v.comissao; liq+=v.liquido; vales+=v.vales;
+   linhas+=`<tr><td>${v.coleta}</td><td>${v.cte}</td><td>${v.origem} -> ${v.destino}</td><td>${v.kmTotal} km</td><td>R$ ${v.frete.toFixed(2)}</td><td>R$ ${v.comissao.toFixed(2)}</td><td>R$ ${v.liquido.toFixed(2)}</td></tr>`;
+ });
+ let pagMes = pags.filter(p=>p.mes==mes);
+ let textoPag = pagMes.length ? pagMes.map(p=>`${p.mesRec}: R$ ${p.pago.toFixed(2)} via ${p.formaPag} - ${p.status}`).join('<br>') : 'Nenhum pagamento lançado ainda';
+ document.getElementById('areaImprimir').innerHTML=`
+  <div style="font-family:Arial">
+  <h2 style="text-align:center">🚛 EXPRESSO POLAR - Relatório de Viagens</h2>
+  <p style="text-align:center"><b>Mês: ${mes}</b> | Gerado em: ${new Date().toLocaleDateString('pt-BR')}</p>
+  <h3>Resumo</h3>
+  <p>Viagens no mês: <b>${lista.length}</b><br>Faturamento do mês (Frete): <b>R$ ${frete.toFixed(2)}</b><br>KM Rodado: <b>${km.toFixed(1)} km</b><br>Comissão (11%): <b>R$ ${com.toFixed(2)}</b><br>Vales: <b>R$ ${vales.toFixed(2)}</b><br>Líquido a Receber: <b>R$ ${liq.toFixed(2)}</b></p>
+  <h3>Pagamentos</h3><p>${textoPag}</p>
+  <h3>Detalhes das Viagens</h3>
+  <table border="1" cellpadding="6" cellspacing="0" style="width:100%;font-size:12px;border-collapse:collapse">
+  <tr><th>Data</th><th>CTe</th><th>Origem -> Destino</th><th>KM</th><th>Frete</th><th>Comissão</th><th>Líquido</th></tr>${linhas}
+  </table><br><p>___________________________________<br>Assinatura</p></div>`;
+ window.print();
+}
+
+// exportarBackup(): EXPORTA TUDO PARA UM ARQUIVO .json
 function exportarBackup(){
  let dados = {viagens, pagamentos: pags, exportadoEm: new Date().toISOString()};
  let blob = new Blob([JSON.stringify(dados, null, 2)], {type:'application/json'});
@@ -377,10 +346,7 @@ function exportarBackup(){
  alert('Backup exportado! Guarde esse arquivo.');
 }
 
-// ============================================================
-// importarBackup(): IMPORTA UM BACKUP QUE VOCÊ EXPORT OU ANTES
-// Lê o arquivo .json e volta todas as viagens e pagamentos
-// ============================================================
+// importarBackup(): IMPORTA UM BACKUP - é o botão IMPORTAR que você clicou
 function importarBackup(event){
  let arquivo = event.target.files[0];
  if(!arquivo) return;
@@ -399,9 +365,6 @@ function importarBackup(event){
  leitor.readAsText(arquivo);
 }
 
-// ============================================================
-// INÍCIO: quando abre o app, já mostra as listas salvas
-// ============================================================
 listar('');
 listarPag();
 </script>
