@@ -62,7 +62,7 @@ button.backup2{background:#059669;color:#fff;border:none;padding:12px;border-rad
 
 <div id="lancar" class="pag ativo">
 <div id="avisoEdit" class="editando">✏️ EDITANDO VIAGEM<br><button class="cancelar" onclick="cancelarEdicao()">Cancelar edição</button></div>
-<div class="obs">⚠️ Comissão 11,16% | Tudo no mês da Saída<br>• Total a Receber = Comissão + Saldo Anterior + Estadia DO MÊS<br>• Estadia entra como RECEBIDO no mês. Só vai pro próximo mês se Faturamento > Recebido.<br>• Vale das viagens JÁ É Recebido.</div>
+<div class="obs">⚠️ Comissão 11,16% | Tudo no mês da Saída<br>• Faturamento = Comissão + Saldo Anterior<br>• Estadia entra como RECEBIDO no mês. Só vai pro próximo mês se Faturamento > Recebido.<br>• Vale das viagens JÁ É Recebido.</div>
 <label>Nº CTe</label><input id="cte">
 <label>Data Coleta</label><input type="date" id="coleta">
 <label>Entrada Frigorífico</label><input type="datetime-local" id="entrada">
@@ -122,9 +122,9 @@ button.backup2{background:#059669;color:#fff;border:none;padding:12px;border-rad
 <div style="font-size:12px;color:#555">Vale é pagamento, já conta no Recebido.</div>
 <label>3️⃣ Valor Cartão Alelo R$ - VOCÊ DIGITA</label><input type="number" id="valorAlelo" placeholder="Digite quanto caiu no Alelo" oninput="calcularDiferenca()">
 <label>4️⃣ Valor Estadia R$ - ENTRA COMO RECEBIDO NO MÊS - SÓ VAI PRO PRÓXIMO SE FATURAMENTO > RECEBIDO</label><input type="number" id="valorEstadia" placeholder="Vai calcular sozinho = diferença" oninput="calcularTotalComEstadia()">
-<div style="font-size:12px;color:#555">Estadia = | Faturamento - Recebido |. Se Faturamento > Recebido, vai pro próximo mês. Se não, já está recebido e zera.</div>
+<div style="font-size:12px;color:#555">Estadia = Faturamento - Recebido. Se Faturamento > Recebido, vai pro próximo mês. Se não, já está recebido e zera.</div>
 <label>Valor Total Recebido (Banco + Vale + Alelo)</label><input type="number" id="valorPago" readonly style="background:#f3f4f6;font-weight:bold">
-<label>Valor Total a Receber (Comissão + Saldo Anterior + Estadia DO MÊS)</label><input type="number" id="valorTotalAReceber" readonly style="background:#fef9c3;font-weight:bold">
+<label>Valor Total a Receber (Faturamento = Comissão + Saldo Anterior)</label><input type="number" id="valorTotalAReceber" readonly style="background:#fef9c3;font-weight:bold">
 <div id="confPag"></div>
 <div id="boxDiferenca"></div>
 <button class="salvar" id="btnSalvarPag" onclick="salvarPag()">SALVAR PAGAMENTO</button>
@@ -159,6 +159,7 @@ const LIMITE_BANCO = 7000;
 function mesFaturamento(v){ if(v.saida && v.saida.length>=7) return v.saida.substring(0,7); if(v.coleta && v.coleta.length>=7) return v.coleta.substring(0,7); return ''; }
 function getEstadia(v){ return v.estadia ?? v.horasFrig ?? 0; }
 function mesRecebimento(mesTrab){ if(!mesTrab) return ''; let [a,m]=mesTrab.split('-').map(Number); m++; if(m>12){m=1;a++;} return a+'-'+String(m).padStart(2,'0'); }
+// CORREÇÃO: Estadia NÃO soma. Estadia = Faturamento - Recebido. Se Faturamento <= Recebido, zera.
 function calcularEstadiaVaiProximo(faturamento, recebido){ if(faturamento > recebido) return faturamento - recebido; return 0; }
 function calcularSaldoAte(mesLimite){
   let meses={};
@@ -170,22 +171,20 @@ function calcularSaldoAte(mesLimite){
     let recebidoMes = (p.banco||0) + (p.valePag ?? p.vale ?? 0) + (p.alelo||0);
     meses[m].recebido+=recebidoMes;
   });
-  let saldo=0,detalhe=[];
+  let detalhe=[];
   Object.keys(meses).sort().forEach(m=>{
     if(mesLimite && m>mesLimite) return;
     let faturamentoMes = meses[m].faturamento;
     let recebidoMes = meses[m].recebido;
     let vaiProximo = calcularEstadiaVaiProximo(faturamentoMes, recebidoMes);
     let sm = vaiProximo;
-    if(meses[m].recebido===0 && meses[m].pago===0){ sm = Math.max(0, meses[m].com - meses[m].vales); }
-    saldo = sm;
-    if(saldo < 0) saldo = 0;
-    detalhe.push({mes:m,com:meses[m].com,vales:meses[m].vales,liquido:meses[m].com-meses[m].vales,pago:meses[m].pago,saldoMes:sm,saldoAcumulado:saldo,faturamento:faturamentoMes,recebido:recebidoMes,estadiaVaiProximo:vaiProximo});
+    if(meses[m].recebido===0 && meses[m].pago===0){ sm = Math.max(0, meses[m].com - meses[m].vales); vaiProximo = sm; }
+    detalhe.push({mes:m,com:meses[m].com,vales:meses[m].vales,liquido:meses[m].com-meses[m].vales,pago:meses[m].pago,saldoMes:sm,saldoAcumulado:sm,faturamento:faturamentoMes,recebido:recebidoMes,estadiaVaiProximo:vaiProximo});
   });
   let saldoFinal = detalhe.length ? detalhe[detalhe.length-1].saldoAcumulado : 0;
   return {saldo:saldoFinal,detalhe,meses};
 }
-function statsVales(lista){ let comVale=lista.filter(v=>(v.vales||0)>0); let total=comVale.reduce((s,v)=>s+(v.vales||0),0); let qtd=comVale.length; let maior=qtd?Math.max(...comVale.map(v=>v.vales)):0; let menor=qtd?Math.min(...comVale.map(v=>v.vales)):0; let media=qtd?total/qtd:0; return {qtd,total,maior,menor,media,semVale:lista.length-qtd,comVale}; }
+function statsVales(lista){ let comVale=lista.filter(v=>(v.vales||0)>0); let total=comVale.reduce((s,v)=>s+(v.vales||0),0); let qtd=comVale.length; return {qtd,total}; }
 function mostrarSaldoTopo(){
   let mesSel = document.getElementById('mesTrab')?.value || document.getElementById('mesResumo')?.value || '';
   let s=0, totEstadia=0;
@@ -194,23 +193,24 @@ function mostrarSaldoTopo(){
     let pagMes = pags.filter(p=>p.mes==mesSel);
     let recebidoMes = pagMes.reduce((sum,p)=>sum+(p.banco||0)+(p.valePag??p.vale??0)+(p.alelo||0),0);
     let faturamentoMes = calc.totalBase;
+    // CORREÇÃO: NÃO soma estadia no total. Falta = Faturamento - Recebido
     totEstadia = calcularEstadiaVaiProximo(faturamentoMes, recebidoMes);
-    if(pagMes.length===0){ totEstadia = 0; s = calc.totalBase - calc.valesViagens; }
-    else { s = Math.max(0, faturamentoMes - recebidoMes); if(s < 0.01) s = 0; }
+    if(pagMes.length===0){ totEstadia = 0; s = Math.max(0, calc.totalBase - calc.valesViagens); }
+    else { s = Math.max(0, faturamentoMes - recebidoMes); }
     if(s < 0) s = 0;
   } else { s = calcularSaldoAte(null).saldo; totEstadia = 0; }
   let html='';
   if(s>0.01) html=`<div class="total-deve-empresa">⚠️ EMPRESA TE DEVE<br>R$ ${s.toFixed(2)}</div>`;
   else if(mesSel) html=`<div class="total-ok">✅ TUDO ZERADO - ${mesSel}</div>`;
   else html=`<div class="total-ok">✅ TUDO ZERADO</div>`;
-  if(totEstadia>0.01) html+=`<div class="total-estadia">⏱️ ESTADIA VAI PRO PRÓXIMO MÊS - FATURAMENTO > RECEBIDO<br>Total: R$ ${totEstadia.toFixed(2)}</div>`;
+  if(totEstadia>0.01) html+=`<div class="total-estadia">⏱️ ESTADIA VAI PRO PRÓXIMO MÊS<br>Total: R$ ${totEstadia.toFixed(2)}</div>`;
   let el=document.getElementById('saldoTopo'); if(el) el.innerHTML=html;
   let el2=document.getElementById('saldoPagTopo'); if(el2) el2.innerHTML=html;
 }
 document.getElementById('mesTrab').addEventListener('change', function(){ document.getElementById('mesRec').value=mesRecebimento(this.value); });
 function getTotalBrutoMes(mes){
   let calc=calcularSaldoAte(null); let saldoAnterior=0;
-  calc.detalhe.forEach(d=>{ if(d.mes<mes) saldoAnterior=d.estadiaVaiProximo || d.saldoAcumulado; });
+  calc.detalhe.forEach(d=>{ if(d.mes<mes) saldoAnterior=d.estadiaVaiProximo; });
   if(saldoAnterior < 0) saldoAnterior = 0;
   let com=0,valesViagens=0,frete=0,qtd=0,estadiaTotal=0;
   viagens.forEach(v=>{ if(mesFaturamento(v)==mes){ com+=v.comissao||0; valesViagens+=v.vales||0; frete+=v.frete||0; qtd++; estadiaTotal+=getEstadia(v); }});
@@ -230,11 +230,11 @@ function preencherPagamento(){
     <div style="text-align:center;font-size:18px;font-weight:bold;margin-bottom:8px">📊 MÊS TRABALHADO: ${mes} | RECEBE EM: ${mesRecebimento(mes)}</div>
     <div class="linha"><span>🚛 Qtd Viagens</span><b>${t.qtd} viagens</b></div>
     <div class="linha"><span>💰 Faturamento (soma Fretes)</span><b>R$ ${t.frete.toFixed(2)}</b></div>
-    <div class="linha"><span>🧮 Comissão 11,16%</span><b>R$ ${t.com.toFixed(2)}</b></div>
-    <div class="linha"><span>🔁 Saldo Anterior (estadia que veio do mês anterior, só se Faturamento > Recebido)</span><b>R$ ${t.saldoAnterior.toFixed(2)}</b></div>
-    <div class="linha"><span>🎟️ Vale do mês (já recebido, parte do Recebido)</span><b>R$ ${t.valesViagens.toFixed(2)}</b></div>
+    <div class="linha"><span>🧮 Comissão 11,16% - Dezembro</span><b>R$ ${t.com.toFixed(2)}</b></div>
+    <div class="linha"><span>🔁 Saldo Anterior (mês anterior)</span><b>R$ ${t.saldoAnterior.toFixed(2)}</b></div>
+    <div class="linha"><span>🎟️ Vale do mês (já recebido)</span><b>R$ ${t.valesViagens.toFixed(2)}</b></div>
     <div class="linha"><span>⏱️ Estadia do mês (horas)</span><b>${t.estadiaTotal.toFixed(1)}h</b></div>
-    <div class="destaque-total">TOTAL BASE<br>R$ ${t.totalBase.toFixed(2)}<br><span style="font-size:13px">Comissão + Saldo Anterior</span></div>
+    <div class="destaque-total">FATURAMENTO<br>R$ ${t.totalBase.toFixed(2)}<br><span style="font-size:13px">Comissão + Saldo Anterior - SEM somar Estadia</span></div>
   </div>`;
   document.getElementById('valorBanco').value='';
   document.getElementById('valorValePag').value = t.valesViagens ? t.valesViagens.toFixed(2) : '';
@@ -274,9 +274,10 @@ function calcularTotalComEstadia(){
   let t = getTotalBrutoMes(mes);
   let totalBase = t.totalBase;
   let recebido3 = banco + vale + alelo;
+  // CORREÇÃO: Total a Receber = Total Base, NÃO soma Estadia
   let estadiaVaiProximo = calcularEstadiaVaiProximo(totalBase, recebido3);
   let totalAReceber = totalBase;
-  let falta = calcularEstadiaVaiProximo(totalBase, recebido3);
+  let falta = estadiaVaiProximo;
   document.getElementById('valorPago').value = recebido3.toFixed(2);
   document.getElementById('valorTotalAReceber').value = totalAReceber.toFixed(2);
   let box='';
@@ -463,11 +464,11 @@ function resumo(){
  document.getElementById('resResumo').innerHTML=`
   <div class="titulo">📊 Mês Trabalhado: ${mes} | Recebe em: ${mesRec}</div>
   ${qtd==0?`<div class="obs">ℹ️ Sem faturamento em ${mes}. Abaixo só o saldo que você ainda tem pra receber.</div>`:''}
-  <div class="card"><div class="linha"><span>Qtd Viagens</span><b>${qtd}</b></div><div class="linha"><span>Faturamento</span><b>R$ ${frete.toFixed(2)}</b></div><div class="linha"><span>Comissão 11,16%</span><b>R$ ${com.toFixed(2)}</b></div><div class="linha"><span>Estadia Total (horas)</span><b>${estadiaTotal.toFixed(1)}h</b></div></div>
+  <div class="card"><div class="linha"><span>Qtd Viagens</span><b>${qtd}</b></div><div class="linha"><span>Faturamento</span><b>R$ ${frete.toFixed(2)}</b></div><div class="linha"><span>Comissão 11,16% - Dezembro</span><b>R$ ${com.toFixed(2)}</b></div><div class="linha"><span>Estadia Total (horas)</span><b>${estadiaTotal.toFixed(1)}h</b></div></div>
   <div class="titulo">🎟️ VALES</div>
   <div class="total-vale">🎟️ ${sv.qtd} VALES | Total: R$ ${sv.total.toFixed(2)}<br><span style="font-size:12px">Vale já está dentro do Recebido, já desconta do que falta receber</span></div>
   <div class="titulo">💰 Faturamento vs Recebido - Estadia só vai pro próximo se Faturamento > Recebido</div>
-  <div class="card"><div class="linha"><span>Faturamento (Comissão + Saldo Anterior)</span><b>R$ ${totalBase.toFixed(2)}</b></div><div class="linha"><span>- Recebido (Banco+Vale+Alelo)</span><b>R$ ${totRecebido3.toFixed(2)}</b></div><div class="linha"><span>= Estadia vai pro próximo mês</span><b>R$ ${totEstadiaMes.toFixed(2)}</b></div><div class="linha"><span><b>= FALTA RECEBER</b></span><b>R$ ${faltaReceber.toFixed(2)}</b></div></div>
+  <div class="card"><div class="linha"><span>Comissão Dezembro</span><b>R$ ${com.toFixed(2)}</b></div><div class="linha"><span>+ Saldo Anterior (mês anterior)</span><b>R$ ${saldoAnterior.toFixed(2)}</b></div><div class="linha"><span>= Faturamento</span><b>R$ ${totalBase.toFixed(2)}</b></div><div class="linha"><span>- Recebido (Banco+Vale+Alelo)</span><b>R$ ${totRecebido3.toFixed(2)}</b></div><div class="linha"><span>= Estadia vai pro próximo mês</span><b>R$ ${totEstadiaMes.toFixed(2)}</b></div><div class="linha"><span><b>= FALTA RECEBER</b></span><b>R$ ${faltaReceber.toFixed(2)}</b></div></div>
   <div class="titulo">💳 COMO RECEBEU - 4 FORMAS</div>
   <div class="card">
     <div class="linha"><span>🏦 Banco</span><b>R$ ${totBancoMes.toFixed(2)}</b></div>
@@ -523,7 +524,7 @@ function listarHistorico(){
   document.getElementById('listaHistorico').innerHTML = html || 'Nenhum histórico ainda';
 }
 function exportarBackup(){
-  let dados={versao:'estadia-recebido-mes-historico',dataBackup:new Date().toISOString(),viagens:viagens,pagamentos:pags};
+  let dados={versao:'corrigido-sem-somar-2x',dataBackup:new Date().toISOString(),viagens:viagens,pagamentos:pags};
   let blob=new Blob([JSON.stringify(dados,null,2)],{type:'application/json'}); let a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='backup-viagens-'+new Date().toISOString().slice(0,10)+'.json'; a.click(); alert('Backup baixado!');
 }
 function importarBackup(event){
