@@ -10,9 +10,10 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <style>
+/* ===== ESTILO GERAL - trava a tela pra não rolar pro lado ===== */
 html,body{overflow-x:hidden;max-width:100vw} body{font-family:Arial;margin:0;background:#f3f4f6} header{background:#16a34a;color:#fff;padding:15px;text-align:center;font-size:20px;font-weight:bold;display:flex;flex-direction:column;align-items:center;gap:8px;width:100%;box-sizing:border-box}
 header img.logo{width:85px;height:85px;border-radius:14px;background:#fff;object-fit:cover}
-/* MENU CASCATA MODERNO */
+/* ===== MENU CASCATA - botão que abre a lista de páginas ===== */
 .menu{position:sticky;top:0;z-index:20;background:#fff;box-shadow:0 2px 8px #0002}
 .menu-btn{width:100%;padding:15px;border:none;background:#fff;font-size:17px;font-weight:bold;text-align:left;display:flex;justify-content:space-between;align-items:center;cursor:pointer}
 .menu-btn span.seta{font-size:14px;color:#16a34a}
@@ -21,6 +22,13 @@ header img.logo{width:85px;height:85px;border-radius:14px;background:#fff;object
 .menu-lista button{display:flex;align-items:center;gap:10px;width:100%;padding:15px 18px;border:none;border-bottom:1px solid #f1f1f1;background:#fff;font-size:16px;text-align:left;cursor:pointer}
 .menu-lista button.ativo{background:#dcfce7;color:#166534;font-weight:bold;border-left:5px solid #16a34a}
 .menu-lista button:last-child{border-bottom:none}
+/* ===== BOTÃO ? E BALÃO DE AJUDA - regra de cada seção ===== */
+.titulo-secao{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.btn-ajuda{background:#16a34a;color:#fff;border:none;width:32px;height:32px;border-radius:50%;font-size:18px;font-weight:bold;cursor:pointer;flex-shrink:0}
+.balao{display:none;background:#fefce8;border:1px solid #facc15;padding:12px;border-radius:10px;font-size:13px;margin:10px 0;line-height:1.5}
+.balao.aberto{display:block}
+.balao b{color:#166534}
+/* ===== PÁGINAS - só uma aparece por vez ===== */
 .pag{display:none;padding:15px;overflow-x:hidden;box-sizing:border-box} .pag.ativo{display:block}
 input,select{width:100%;padding:11px;margin:6px 0;box-sizing:border-box;border:1px solid #ccc;border-radius:8px;max-width:100%}
 label{font-weight:bold;font-size:13px}
@@ -39,7 +47,6 @@ button.backup2{background:#059669;color:#fff;border:none;padding:12px;border-rad
 .linha{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #eee;gap:8px}
 .total{background:#16a34a;color:#fff;padding:12px;border-radius:8px;font-size:17px;text-align:center;margin-top:10px}
 .total-deve-empresa{background:#dc2626;color:#fff;padding:14px;border-radius:8px;font-size:18px;text-align:center;margin-top:10px}
-.total-voce-deve{background:#ea580c;color:#fff;padding:14px;border-radius:8px;font-size:18px;text-align:center;margin-top:10px}
 .total-ok{background:#16a34a;color:#fff;padding:14px;border-radius:8px;font-size:17px;text-align:center;margin-top:10px}
 .total-vale{background:#7c3aed;color:#fff;padding:14px;border-radius:8px;font-size:17px;text-align:center;margin-top:10px}
 .total-pag{background:#0f172a;color:#fff;padding:14px;border-radius:8px;font-size:16px;text-align:center;margin-top:10px}
@@ -55,12 +62,14 @@ button.backup2{background:#059669;color:#fff;border:none;padding:12px;border-rad
 .ident{font-size:16px;font-weight:bold;color:#111}
 .mini{font-size:12px;color:#555}
 .aviso{color:#dc2626;font-weight:bold;font-size:13px}
+.placeholder{ background:#fff;padding:20px;border-radius:10px;text-align:center;color:#6b7280;font-size:14px;margin-top:10px }
 </style>
 </head>
 <body>
+<!-- ===== CABEÇALHO COM LOGO ===== -->
 <header><img class="logo" src="logo.png" alt="Logo" onerror="this.style.display='none'"><span>🚛 Controle de Viagens - 11,16%</span></header>
 
-<!-- MENU CASCATA NO LUGAR DA BARRA -->
+<!-- ===== MENU CASCATA - escolhe qual página mostrar ===== -->
 <div class="menu">
   <button class="menu-btn" onclick="toggleMenu()"><span id="menuTitulo">📝 Lançar</span><span class="seta" id="menuSeta">▼</span></button>
   <div id="menuLista" class="menu-lista">
@@ -72,9 +81,12 @@ button.backup2{background:#059669;color:#fff;border:none;padding:12px;border-rad
   </div>
 </div>
 
+<!-- ===== PÁGINA 1: LANÇAR VIAGEM ===== -->
 <div id="lancar" class="pag ativo">
+<div class="titulo-secao"><span style="font-weight:bold;font-size:17px">📝 Lançar Viagem</span><button class="btn-ajuda" onclick="toggleAjuda('ajudaLancar')">?</button></div>
+<!-- BALÃO DE AJUDA - regra desta seção -->
+<div id="ajudaLancar" class="balao"><b>📝 REGRA DO LANÇAR:</b><br>• Tudo conta no <b>mês da Saída</b> do frigorífico.<br>• <b>Comissão = Frete x 11,16%</b><br>• <b>Estadia = Saída - Entrada</b> em horas.<br>• Vale é dinheiro que você já recebeu, já desconta depois.<br><br>Toque no <b>?</b> de novo para fechar.</div>
 <div id="avisoEdit" class="editando">✏️ EDITANDO VIAGEM<br><button class="cancelar" onclick="cancelarEdicao()">Cancelar edição</button></div>
-<div class="obs">⚠️ Comissão 11,16% | Tudo no mês da Saída<br>• Faturamento = Comissão + Saldo Anterior<br>• Estadia entra como RECEBIDO no mês. Só vai pro próximo mês se Faturamento > Recebido.<br>• Vale das viagens JÁ É Recebido.</div>
 <label>Nº CTe</label><input id="cte">
 <label>Data Coleta</label><input type="date" id="coleta">
 <label>Entrada Frigorífico</label><input type="datetime-local" id="entrada">
@@ -92,7 +104,10 @@ button.backup2{background:#059669;color:#fff;border:none;padding:12px;border-rad
 <div id="msg"></div>
 </div>
 
+<!-- ===== PÁGINA 2: LISTA DE VIAGENS ===== -->
 <div id="lista" class="pag">
+<div class="titulo-secao"><span style="font-weight:bold;font-size:17px">🚛 Viagens</span><button class="btn-ajuda" onclick="toggleAjuda('ajudaViagens')">?</button></div>
+<div id="ajudaViagens" class="balao"><b>🚛 REGRA DAS VIAGENS:</b><br>• Mostra só as viagens que você filtrar.<br>• <b>Estadia curta:</b> menos de 24h<br>• <b>Estadia média:</b> 24h a 72h<br>• <b>Estadia longa:</b> mais de 72h<br>• Use o filtro de mês para ver só um mês.</div>
 <div id="saldoTopo"></div>
 <div class="filtro">
 <label>🔎 Buscar</label><input id="buscaTexto" placeholder="Ex: JBS Confresa..." oninput="listar()">
@@ -112,13 +127,16 @@ button.backup2{background:#059669;color:#fff;border:none;padding:12px;border-rad
 <button class="backup" onclick="exportarCSV()">📊 EXPORTAR PLANILHA</button>
 </div>
 
+<!-- ===== PÁGINA 3: PAGAMENTOS - TELA LIMPA, SÓ APARECE AO CONSULTAR O MÊS ===== -->
 <div id="pag" class="pag">
+<div class="titulo-secao"><span style="font-weight:bold;font-size:17px">💰 Pagamentos</span><button class="btn-ajuda" onclick="toggleAjuda('ajudaPag')">?</button></div>
+<div id="ajudaPag" class="balao"><b>💰 REGRA DO PAGAMENTO:</b><br>• <b>Faturamento = Comissão + Saldo Anterior</b><br>• <b>Recebido = Banco + Vale + Alelo</b><br>• <b>Estadia vai pro próximo = Faturamento - Recebido</b>, só se Faturamento > Recebido. Se não, já está recebido e zera.<br>• <b>Banco máximo R$ 7.000</b><br>• Vale já é Recebido, já está dentro do total.<br>• <b>NÃO soma Estadia no Faturamento</b>, ela JÁ É a diferença.</div>
+<!-- TELA LIMPA: aviso de saldo e lista só aparecem depois de escolher o mês -->
 <div id="saldoPagTopo"></div>
-<div id="avisoEditPag" class="editando" style="display:none">✏️ EDITANDO PAGAMENTO<br>Some o restante e clique em ATUALIZAR<br><button class="cancelar" onclick="cancelarEdicaoPag()">Cancelar edição</button></div>
-<div class="obs-amarelo">💳 <b>4 FORMAS DE PAGAMENTO:</b><br>1. <b>Banco</b> - até 7.000 - você digita<br>2. <b>Vale</b> - já vem com o Vale do mês - é pagamento, já está dentro do Recebido<br>3. <b>Alelo</b> - você digita<br>4. <b>Estadia</b> - entra como RECEBIDO no mês. Só vai pro próximo mês se Faturamento > Recebido.</div>
 <label>👉 Escolha o Mês Trabalhado</label><input type="month" id="mesTrab" onchange="preencherPagamento()">
 <label>Mês que vai Receber</label><input type="month" id="mesRec" readonly style="background:#f3f4f6">
 <div id="infoMesPag" style="display:none"></div>
+<div id="avisoEditPag" class="editando" style="display:none">✏️ EDITANDO PAGAMENTO<br>Some o restante e clique em ATUALIZAR<br><button class="cancelar" onclick="cancelarEdicaoPag()">Cancelar edição</button></div>
 <div id="areaDigitar" style="display:none">
 <label>Data do Pagamento</label><input type="date" id="dataPag">
 <label>Forma de Pagamento</label>
@@ -133,21 +151,24 @@ button.backup2{background:#059669;color:#fff;border:none;padding:12px;border-rad
 <label>2️⃣ Valor Vale R$ - JÁ VEM COM O VALE DO MÊS</label><input type="number" id="valorValePag" placeholder="Vale do mês" oninput="calcularDiferenca()">
 <div style="font-size:12px;color:#555">Vale é pagamento, já conta no Recebido.</div>
 <label>3️⃣ Valor Cartão Alelo R$ - VOCÊ DIGITA</label><input type="number" id="valorAlelo" placeholder="Digite quanto caiu no Alelo" oninput="calcularDiferenca()">
-<label>4️⃣ Valor Estadia R$ - ENTRA COMO RECEBIDO NO MÊS - SÓ VAI PRO PRÓXIMO SE FATURAMENTO > RECEBIDO</label><input type="number" id="valorEstadia" placeholder="Vai calcular sozinho = diferença" oninput="calcularTotalComEstadia()">
-<div style="font-size:12px;color:#555">Estadia = Faturamento - Recebido. Se Faturamento > Recebido, vai pro próximo mês. Se não, já está recebido e zera.</div>
+<label>4️⃣ Valor Estadia R$ - SÓ VAI PRO PRÓXIMO SE FATURAMENTO > RECEBIDO</label><input type="number" id="valorEstadia" placeholder="Vai calcular sozinho = diferença" oninput="calcularTotalComEstadia()">
+<div style="font-size:12px;color:#555">Estadia = Faturamento - Recebido.</div>
 <label>Valor Total Recebido (Banco + Vale + Alelo)</label><input type="number" id="valorPago" readonly style="background:#f3f4f6;font-weight:bold">
 <label>Valor Total a Receber (Faturamento = Comissão + Saldo Anterior)</label><input type="number" id="valorTotalAReceber" readonly style="background:#fef9c3;font-weight:bold">
 <div id="confPag"></div>
 <div id="boxDiferenca"></div>
 <button class="salvar" id="btnSalvarPag" onclick="salvarPag()">SALVAR PAGAMENTO</button>
 </div>
+<!-- AQUI SÓ APARECE O PAGAMENTO DO MÊS CONSULTADO, NÃO TODOS DE UMA VEZ -->
 <div id="listaPag"></div>
 </div>
 
+<!-- ===== PÁGINA 4: RESUMO - TELA LIMPA, SÓ APARECE AO CONSULTAR ===== -->
 <div id="resumo" class="pag">
-<div class="obs">Filtro = Mês Trabalhado | Estadia entra como recebido no mês. Só vai pro próximo mês se Faturamento > Recebido.</div>
+<div class="titulo-secao"><span style="font-weight:bold;font-size:17px">📊 Resumo</span><button class="btn-ajuda" onclick="toggleAjuda('ajudaResumo')">?</button></div>
+<div id="ajudaResumo" class="balao"><b>📊 REGRA DO RESUMO:</b><br>• Escolha o <b>Mês Trabalhado</b> para consultar.<br>• <b>Faturamento = Comissão do mês + Saldo Anterior</b><br>• <b>Falta Receber = Faturamento - Recebido</b><br>• Se Falta = 0, está <b>FECHADO</b>.<br>• Se Faturamento > Recebido, a diferença vai pro próximo mês como Estadia.</div>
 <label>Mês Trabalhado para consultar</label><input type="month" id="mesResumo" onchange="resumo()">
-<div id="resResumo"></div>
+<div id="resResumo"><div class="placeholder">👆 Escolha o mês acima para ver o Resumo.<br>Nada aparece antes de consultar.</div></div>
 <div class="titulo">💾 Backup</div>
 <button class="backup" onclick="exportarBackup()">📤 EXPORTAR BACKUP</button>
 <button class="backup2" onclick="document.getElementById('fileImport2').click()">📥 IMPORTAR BACKUP</button>
@@ -155,20 +176,27 @@ button.backup2{background:#059669;color:#fff;border:none;padding:12px;border-rad
 <button class="backup" onclick="exportarCSV()">📊 EXPORTAR PLANILHA</button>
 </div>
 
+<!-- ===== PÁGINA 5: HISTÓRICO ===== -->
 <div id="historico" class="pag">
-<div class="obs">📜 Histórico por mês | Estadia entra como recebido no mês. Só vai pro próximo mês se Faturamento > Recebido.</div>
+<div class="titulo-secao"><span style="font-weight:bold;font-size:17px">📜 Histórico</span><button class="btn-ajuda" onclick="toggleAjuda('ajudaHist')">?</button></div>
+<div id="ajudaHist" class="balao"><b>📜 REGRA DO HISTÓRICO:</b><br>• Mostra mês por mês, em ordem.<br>• Cada mês carrega a Estadia que sobrou do mês anterior.<br>• <b>Faturamento do mês = Comissão do mês + Estadia que veio do anterior</b><br>• Se Recebido >= Faturamento, o mês fecha zerado.</div>
 <div id="listaHistorico"></div>
 </div>
 
 <script>
+// ============================================================
+// DADOS SALVOS NO CELULAR - viagens e pagamentos ficam no localStorage
+// ============================================================
 let viagens = JSON.parse(localStorage.getItem('viagens')||'[]');
 let pags = JSON.parse(localStorage.getItem('pagamentos')||'[]');
-let editandoIndex = -1;
-let editandoPagIndex = -1;
-const PERC_COMISSAO = 0.1116;
-const LIMITE_BANCO = 7000;
+let editandoIndex = -1; // -1 = não está editando viagem
+let editandoPagIndex = -1; // -1 = não está editando pagamento
+const PERC_COMISSAO = 0.1116; // 11,16%
+const LIMITE_BANCO = 7000; // Banco não passa de 7.000
 
-// MENU CASCATA: abre e fecha a lista
+// ============================================================
+// MENU CASCATA E BOTÃO ? - abre/fecha
+// ============================================================
 function toggleMenu(){
   let lista = document.getElementById('menuLista');
   let seta = document.getElementById('menuSeta');
@@ -182,11 +210,22 @@ document.addEventListener('click', function(e){
     document.getElementById('menuSeta').innerText = '▼';
   }
 });
+// Mostra/esconde o balão de ajuda (?) da seção
+function toggleAjuda(id){
+  document.getElementById(id).classList.toggle('aberto');
+}
 
+// ============================================================
+// FUNÇÕES DE DATA E CÁLCULO - regras principais do app
+// ============================================================
+// Mês do faturamento = mês da Saída do frigorífico
 function mesFaturamento(v){ if(v.saida && v.saida.length>=7) return v.saida.substring(0,7); if(v.coleta && v.coleta.length>=7) return v.coleta.substring(0,7); return ''; }
 function getEstadia(v){ return v.estadia ?? v.horasFrig ?? 0; }
+// Mês que vai receber = mês trabalhado + 1
 function mesRecebimento(mesTrab){ if(!mesTrab) return ''; let [a,m]=mesTrab.split('-').map(Number); m++; if(m>12){m=1;a++;} return a+'-'+String(m).padStart(2,'0'); }
+// REGRA DA ESTADIA: só vai pro próximo se Faturamento > Recebido. Se não, zera. NÃO soma no Faturamento.
 function calcularEstadiaVaiProximo(faturamento, recebido){ if(faturamento > recebido) return faturamento - recebido; return 0; }
+// Calcula o saldo de cada mês até o limite
 function calcularSaldoAte(mesLimite){
   let meses={};
   viagens.forEach(v=>{ let m=mesFaturamento(v); if(!m) return; if(!meses[m]) meses[m]={com:0,vales:0,pago:0,faturamento:0,recebido:0}; meses[m].com+=v.comissao||0; meses[m].vales+=v.vales||0; meses[m].faturamento+=v.comissao||0; });
@@ -211,8 +250,13 @@ function calcularSaldoAte(mesLimite){
   return {saldo:saldoFinal,detalhe,meses};
 }
 function statsVales(lista){ let comVale=lista.filter(v=>(v.vales||0)>0); let total=comVale.reduce((s,v)=>s+(v.vales||0),0); let qtd=comVale.length; return {qtd,total}; }
+
+// ============================================================
+// TOPO "EMPRESA TE DEVE" - só aparece quando já escolheu um mês
+// ============================================================
 function mostrarSaldoTopo(){
-  let mesSel = document.getElementById('mesTrab')?.value || document.getElementById('mesResumo')?.value || '';
+  // Se não escolheu mês, deixa limpo - não mostra nada no topo
+  let mesSel = document.getElementById('mesTrab')?.value || '';
   let s=0, totEstadia=0;
   if(mesSel){
     let calc = getTotalBrutoMes(mesSel);
@@ -223,7 +267,12 @@ function mostrarSaldoTopo(){
     if(pagMes.length===0){ totEstadia = 0; s = Math.max(0, calc.totalBase - calc.valesViagens); }
     else { s = Math.max(0, faturamentoMes - recebidoMes); }
     if(s < 0) s = 0;
-  } else { s = calcularSaldoAte(null).saldo; totEstadia = 0; }
+  } else {
+    // Tela limpa em Pagamentos sem mês escolhido
+    let el2=document.getElementById('saldoPagTopo'); if(el2) el2.innerHTML='';
+    let el=document.getElementById('saldoTopo'); if(el) el.innerHTML='';
+    return;
+  }
   let html='';
   if(s>0.01) html=`<div class="total-deve-empresa">⚠️ EMPRESA TE DEVE<br>R$ ${s.toFixed(2)}</div>`;
   else if(mesSel) html=`<div class="total-ok">✅ TUDO ZERADO - ${mesSel}</div>`;
@@ -233,21 +282,30 @@ function mostrarSaldoTopo(){
   let el2=document.getElementById('saldoPagTopo'); if(el2) el2.innerHTML=html;
 }
 document.getElementById('mesTrab').addEventListener('change', function(){ document.getElementById('mesRec').value=mesRecebimento(this.value); });
+
+// ============================================================
+// TOTAL DO MÊS - Comissão + Saldo Anterior = Faturamento
+// ============================================================
 function getTotalBrutoMes(mes){
   let calc=calcularSaldoAte(null); let saldoAnterior=0;
   calc.detalhe.forEach(d=>{ if(d.mes<mes) saldoAnterior=d.estadiaVaiProximo; });
   if(saldoAnterior < 0) saldoAnterior = 0;
   let com=0,valesViagens=0,frete=0,qtd=0,estadiaTotal=0;
   viagens.forEach(v=>{ if(mesFaturamento(v)==mes){ com+=v.comissao||0; valesViagens+=v.vales||0; frete+=v.frete||0; qtd++; estadiaTotal+=getEstadia(v); }});
-  let totalBase = com + saldoAnterior;
+  let totalBase = com + saldoAnterior; // Faturamento - SEM somar Estadia
   return {saldoAnterior, com, valesViagens, frete, qtd, estadiaTotal, totalBruto: totalBase, totalBase};
 }
+
+// ============================================================
+// PAGAMENTOS - preenche os campos quando escolhe o mês
+// ============================================================
 function preencherPagamento(){
   let mes=document.getElementById('mesTrab').value;
   document.getElementById('mesRec').value=mesRecebimento(mes);
   let infoEl=document.getElementById('infoMesPag');
   let areaEl=document.getElementById('areaDigitar');
-  if(!mes){ infoEl.style.display='none'; areaEl.style.display='none'; mostrarSaldoTopo(); return; }
+  // Se não escolheu mês, esconde tudo e deixa a tela limpa
+  if(!mes){ infoEl.style.display='none'; areaEl.style.display='none'; document.getElementById('listaPag').innerHTML='<div class="placeholder">👆 Escolha o mês acima para ver o pagamento.</div>'; mostrarSaldoTopo(); return; }
   let t = getTotalBrutoMes(mes);
   infoEl.style.display='block'; areaEl.style.display='block';
   infoEl.innerHTML=`
@@ -271,7 +329,9 @@ function preencherPagamento(){
   document.getElementById('boxDiferenca').innerHTML='';
   document.getElementById('avisoBanco').innerText='';
   mostrarSaldoTopo();
+  listarPag(); // Mostra só o pagamento do mês consultado
 }
+// Calcula a diferença na hora que digita Banco/Vale/Alelo
 function calcularDiferenca(){
   let mes=document.getElementById('mesTrab').value;
   let banco=parseFloat(document.getElementById('valorBanco').value)||0;
@@ -299,6 +359,7 @@ function calcularTotalComEstadia(){
   let t = getTotalBrutoMes(mes);
   let totalBase = t.totalBase;
   let recebido3 = banco + vale + alelo;
+  // CORREÇÃO: Total a Receber = Total Base, NÃO soma Estadia
   let estadiaVaiProximo = calcularEstadiaVaiProximo(totalBase, recebido3);
   let totalAReceber = totalBase;
   let falta = estadiaVaiProximo;
@@ -312,7 +373,10 @@ function calcularTotalComEstadia(){
   document.getElementById('boxDiferenca').innerHTML = box;
   document.getElementById('confPag').innerHTML = `<div style="font-size:13px">Faturamento R$ ${totalBase.toFixed(2)} (Comissão R$ ${t.com.toFixed(2)} + Saldo Anterior R$ ${t.saldoAnterior.toFixed(2)})<br>Banco R$ ${banco.toFixed(2)} + Vale R$ ${vale.toFixed(2)} + Alelo R$ ${alelo.toFixed(2)} = Recebido R$ ${recebido3.toFixed(2)}<br>Estadia vai pro próximo: R$ ${estadiaVaiProximo.toFixed(2)}</div>`;
 }
-// mostra(): TROCA DE PÁGINA PELO MENU CASCATA
+
+// ============================================================
+// TROCA DE PÁGINA PELO MENU CASCATA
+// ============================================================
 function mostra(id,btn){
   document.querySelectorAll('.pag').forEach(p=>p.classList.remove('ativo'));
   document.getElementById(id).classList.add('ativo');
@@ -336,6 +400,10 @@ function corrigirComissaoAntiga(){
   if(mudou) localStorage.setItem('viagens',JSON.stringify(viagens));
 }
 corrigirComissaoAntiga();
+
+// ============================================================
+// VIAGENS - salvar, editar, excluir
+// ============================================================
 function salvar(){
  let cte=document.getElementById('cte').value; let coleta=document.getElementById('coleta').value; let entrada=document.getElementById('entrada').value; let saida=document.getElementById('saida').value; let baixa=document.getElementById('baixa').value;
  let km1=parseFloat(document.getElementById('km1').value)||0; let km2=parseFloat(document.getElementById('km2').value)||0; let frete=parseFloat(document.getElementById('frete').value)||0; let vales=parseFloat(document.getElementById('vales').value)||0;
@@ -389,6 +457,10 @@ function listar(){
 }
 function editarViagemPorCTe(cte){ let idx=viagens.findIndex(v=>v.cte==cte); if(idx>=0) editarViagem(idx); }
 function excluirViagemPorCTe(cte){ let idx=viagens.findIndex(v=>v.cte==cte); if(idx<0) return; let v=viagens[idx]; if(confirm(`Excluir ${v.carreg} - CTe ${v.cte} ?`)){ viagens.splice(idx,1); localStorage.setItem('viagens',JSON.stringify(viagens)); listar(); resumo(); mostrarSaldoTopo(); alert('Excluída!'); } }
+
+// ============================================================
+// PAGAMENTOS - salvar, editar, excluir
+// ============================================================
 function salvarPag(){
  let mes=document.getElementById('mesTrab').value;
  if(!mes){ alert('Escolha o mês trabalhado'); return; }
@@ -447,31 +519,43 @@ function cancelarEdicaoPag(){
  document.getElementById('valorBanco').value=''; document.getElementById('valorValePag').value=''; document.getElementById('valorAlelo').value=''; document.getElementById('valorEstadia').value='';
  document.getElementById('formaPag').value='Pix';
 }
+// Lista só o pagamento do mês consultado - tela limpa
 function listarPag(){
- mostrarSaldoTopo();
- let html='';
- let totBanco=0,totValePag=0,totAlelo=0;
- pags.forEach(p=>{ totBanco+=p.banco||0; totValePag+=p.valePag||p.vale||0; totAlelo+=p.alelo||0; });
- if(pags.length) html+=`<div class="total-pag">💰 TOTAL - 4 FORMAS<br>🏦 Banco: R$ ${totBanco.toFixed(2)} | 🎟️ Vale: R$ ${totValePag.toFixed(2)} | 💳 Alelo: R$ ${totAlelo.toFixed(2)}</div>`;
- pags.forEach((p,index)=>{
-  let banco=p.banco||0; let valePag=p.valePag ?? p.vale ?? 0; let alelo=p.alelo||0;
-  let estadiaPag=Math.abs(p.saldoEstadia||0);
-  let recebido3=banco+valePag+alelo;
-  let totalAReceber=p.totalAReceber ?? Math.max(p.totalBruto||0, recebido3);
-  html+=`<div class="card"><b>Trabalhou ${p.mes} -> Recebeu em ${p.mesRec} - ${p.status}</b><br>
-  Faturamento: R$ ${(p.totalFrete||0).toFixed(2)} | Comissão: R$ ${(p.totalCom||0).toFixed(2)} | Vale: R$ ${(p.totalVales||0).toFixed(2)} | Saldo Anterior: R$ ${(p.saldoAnterior||0).toFixed(2)}<br>
-  🏦 Banco: R$ ${banco.toFixed(2)} | 🎟️ Vale: R$ ${valePag.toFixed(2)} | 💳 Alelo: R$ ${alelo.toFixed(2)}<br>
-  Forma: <b>${p.formaPag||'Pix'}</b><br>
-  ⏱️ <b>Estadia vai pro próximo: R$ ${estadiaPag.toFixed(2)}</b><br>
-  <b>Faturamento: R$ ${totalAReceber.toFixed(2)} | Recebido: R$ ${recebido3.toFixed(2)}</b> em ${p.dataPag}<br>
-  <button class="editar" onclick="editarPagamento(${index})">✏️ EDITAR PAGAMENTO</button><button class="excluir" onclick="excluirPagamento(${index})">🗑️ EXCLUIR PAGAMENTO</button></div>`;
- });
- document.getElementById('listaPag').innerHTML=html||'Nenhum pagamento';
+  let mesSel = document.getElementById('mesTrab')?.value || '';
+  // Sem mês escolhido, não mostra nada - tela limpa
+  if(!mesSel){
+    document.getElementById('listaPag').innerHTML='<div class="placeholder">👆 Escolha o mês acima para ver o pagamento.<br>Nada aparece antes de consultar.</div>';
+    return;
+  }
+  let listaFiltrada = pags.filter(p=>p.mes==mesSel);
+  let html='';
+  let totBanco=0,totValePag=0,totAlelo=0;
+  listaFiltrada.forEach(p=>{ totBanco+=p.banco||0; totValePag+=p.valePag||p.vale||0; totAlelo+=p.alelo||0; });
+  if(listaFiltrada.length) html+=`<div class="total-pag">💰 TOTAL DO MÊS ${mesSel}<br>🏦 Banco: R$ ${totBanco.toFixed(2)} | 🎟️ Vale: R$ ${totValePag.toFixed(2)} | 💳 Alelo: R$ ${totAlelo.toFixed(2)}</div>`;
+  listaFiltrada.forEach((p)=>{
+    let index = pags.indexOf(p);
+    let banco=p.banco||0; let valePag=p.valePag ?? p.vale ?? 0; let alelo=p.alelo||0;
+    let estadiaPag=Math.abs(p.saldoEstadia||0);
+    let recebido3=banco+valePag+alelo;
+    let totalAReceber=p.totalAReceber ?? Math.max(p.totalBruto||0, recebido3);
+    html+=`<div class="card"><b>Trabalhou ${p.mes} -> Recebeu em ${p.mesRec} - ${p.status}</b><br>
+    Faturamento: R$ ${(p.totalFrete||0).toFixed(2)} | Comissão: R$ ${(p.totalCom||0).toFixed(2)} | Vale: R$ ${(p.totalVales||0).toFixed(2)} | Saldo Anterior: R$ ${(p.saldoAnterior||0).toFixed(2)}<br>
+    🏦 Banco: R$ ${banco.toFixed(2)} | 🎟️ Vale: R$ ${valePag.toFixed(2)} | 💳 Alelo: R$ ${alelo.toFixed(2)}<br>
+    Forma: <b>${p.formaPag||'Pix'}</b><br>
+    ⏱️ <b>Estadia vai pro próximo: R$ ${estadiaPag.toFixed(2)}</b><br>
+    <b>Faturamento: R$ ${totalAReceber.toFixed(2)} | Recebido: R$ ${recebido3.toFixed(2)}</b> em ${p.dataPag}<br>
+    <button class="editar" onclick="editarPagamento(${index})">✏️ EDITAR PAGAMENTO</button><button class="excluir" onclick="excluirPagamento(${index})">🗑️ EXCLUIR PAGAMENTO</button></div>`;
+  });
+  document.getElementById('listaPag').innerHTML=html||`<div class="placeholder">Nenhum pagamento lançado em ${mesSel} ainda.<br>Preencha os valores acima e salve.</div>`;
 }
 function excluirPagamento(index){ if(confirm('Excluir este pagamento?')){ pags.splice(index,1); localStorage.setItem('pagamentos',JSON.stringify(pags)); listarPag(); mostrarSaldoTopo(); alert('Excluído!'); } }
+
+// ============================================================
+// RESUMO - só aparece ao escolher o mês
+// ============================================================
 function resumo(){
  let mes=document.getElementById('mesResumo').value;
- if(!mes){ document.getElementById('resResumo').innerHTML='Escolha o mês'; return; }
+ if(!mes){ document.getElementById('resResumo').innerHTML='<div class="placeholder">👆 Escolha o mês acima para ver o Resumo.</div>'; return; }
  let mesRec=mesRecebimento(mes);
  let km=0,frete=0,com=0,dias=0,qtd=0,estadiaTotal=0,totalVales=0; let listaMes=[];
  viagens.forEach(v=>{ if(mesFaturamento(v)==mes){ km+=v.kmTotal; frete+=v.frete; com+=v.comissao; dias+=v.qtdDias; qtd++; estadiaTotal+=getEstadia(v); totalVales+=v.vales; listaMes.push(v); }});
@@ -513,6 +597,10 @@ function resumo(){
  `;
  mostrarSaldoTopo();
 }
+
+// ============================================================
+// HISTÓRICO - mês por mês
+// ============================================================
 function listarHistorico(){
   let meses = {};
   viagens.forEach(v=>{
@@ -554,8 +642,12 @@ function listarHistorico(){
   });
   document.getElementById('listaHistorico').innerHTML = html || 'Nenhum histórico ainda';
 }
+
+// ============================================================
+// BACKUP - exportar / importar / planilha
+// ============================================================
 function exportarBackup(){
-  let dados={versao:'menu-cascata',dataBackup:new Date().toISOString(),viagens:viagens,pagamentos:pags};
+  let dados={versao:'menu-cascata-comentarios-ajuda-tela-limpa',dataBackup:new Date().toISOString(),viagens:viagens,pagamentos:pags};
   let blob=new Blob([JSON.stringify(dados,null,2)],{type:'application/json'}); let a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='backup-viagens-'+new Date().toISOString().slice(0,10)+'.json'; a.click(); alert('Backup baixado!');
 }
 function importarBackup(event){
